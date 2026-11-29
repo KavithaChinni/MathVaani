@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MathVaani — Maths by Voice</title>
+<style>
+:root{--blue:#2457d6;--ink:#18223a;--muted:#667085;--bg:#f4f6ff;--card:#fff;--green:#16835d}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(140deg,#e9eaff,#f7fbff);color:var(--ink);min-height:100vh;padding:22px}
+main{max-width:760px;margin:auto}.brand{display:flex;align-items:center;gap:12px;margin:6px 0 22px}.logo{width:54px;height:54px;border-radius:17px;background:var(--blue);color:white;display:grid;place-items:center;font-size:28px}.brand h1{margin:0;font-size:26px}.brand p{margin:2px;color:var(--muted)}
+.card{background:var(--card);border-radius:25px;padding:25px;box-shadow:0 12px 40px #243a7b12;margin:16px 0}.settings{display:flex;gap:12px;flex-wrap:wrap}.settings label{flex:1;min-width:150px;font-weight:650}select{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #d7dce9;background:white;font:inherit}
+#question{font-size:clamp(38px,9vw,65px);font-weight:800;text-align:center;letter-spacing:1px;margin:25px 0 10px}.hint{text-align:center;color:var(--muted);font-size:16px}.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px 0}button{border:0;border-radius:14px;padding:14px 20px;font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:white}button.secondary{background:#edf1ff;color:var(--blue)}button.green{background:var(--green)}button:disabled{opacity:.5;cursor:not-allowed}.answer{display:flex;gap:10px;max-width:430px;margin:auto}.answer input{flex:1;min-width:0;padding:14px;border:1px solid #d6dceb;border-radius:14px;font:inherit;font-size:18px}.feedback{text-align:center;min-height:35px;font-size:20px;font-weight:700;margin:14px 0}.progress{display:flex;justify-content:space-between;color:var(--muted);font-weight:650}.small{font-size:14px;color:var(--muted);line-height:1.5}.footer{text-align:center;color:var(--muted);font-size:13px;margin:22px}.hide{display:none}
+</style>
+</head>
+<body><main>
+<div class="brand"><div class="logo">🎙️</div><div><h1>MathVaani</h1><p>Learn maths by speaking!</p></div></div>
+<div class="card">
+<div class="settings">
+<label>Language<select id="language"><option value="en-IN">English</option><option value="te-IN">తెలుగు (Telugu)</option></select></label>
+<label>Practice<select id="topic"><option value="add">Addition</option><option value="sub">Subtraction</option><option value="mul">Multiplication</option></select></label>
+<label>Level<select id="level"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Challenge</option></select></label>
+</div>
+<div id="question">Tap Start!</div><div class="hint" id="hint">Press Start to hear a maths question.</div>
+<div class="btns"><button id="start">▶ Start practice</button><button class="secondary" id="repeat" disabled>🔊 Repeat</button><button class="secondary" id="listen" disabled>🎤 Speak answer</button></div>
+<div class="answer"><input id="typed" type="number" inputmode="numeric" placeholder="Or type answer" aria-label="Answer"><button class="green" id="check">Check</button></div>
+<div class="feedback" id="feedback" aria-live="polite"></div><div class="progress"><span id="score">Score: 0</span><span id="count">Question: 0</span></div>
+</div>
+<div class="card"><h3>How to use</h3><p>1. Choose your language and maths topic.<br>2. Tap <b>Start practice</b> to hear a question.<br>3. Tap <b>Speak answer</b> and say your answer, or type it.<br>4. Hear feedback and keep practising.</p><p class="small">Voice input depends on browser and device speech-recognition support. If voice recognition is unavailable, you can still type answers. Use Chrome and allow microphone access for the best chance of voice input working.</p></div>
+<div class="footer">A simple voice-first learning prototype • MathVaani</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let current=0,answer=null,score=0,total=0;
+const tel={ask:(a,op,b)=>`${a} ${op==='+'?'ప్లస్':op==='-'?'మైనస్':'గుణించు'} ${b} ఎంత?`,correct:'చాలా బాగుంది! సరైన సమాధానం.',wrong:'మళ్లీ ప్రయత్నించండి.',next:'తర్వాతి ప్రశ్న.'};
+function maxForLevel(){return $('level').value==='easy'?10:$('level').value==='medium'?30:100}
+function makeQuestion(){let max=maxForLevel(),a=Math.floor(Math.random()*(max+1)),b=Math.floor(Math.random()*(max+1)),op=$('topic').value;
+if(op==='sub'){if(b>a)[a,b]=[b,a];answer=a-b;op='-'}else if(op==='mul'){max=$('level').value==='easy'?5:$('level').value==='medium'?10:12;a=Math.floor(Math.random()*max)+1;b=Math.floor(Math.random()*max)+1;answer=a*b;op='×'}else{answer=a+b;op='+'}
+current++; $('count').textContent='Question: '+current; $('question').textContent=`${a} ${op} ${b} = ?`; $('hint').textContent=$('language').value==='te-IN'?'సమాధానాన్ని మాట్లాడండి లేదా టైప్ చేయండి.':'Say the answer or type it below.'; $('typed').value='';$('feedback').textContent='';$('repeat').disabled=false;$('listen').disabled=false; speakQuestion(a,op,b);}
+function speak(text,lang){if(!('speechSynthesis'in window))return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=lang;speechSynthesis.speak(u)}
+function speakQuestion(a,op,b){let lang=$('language').value;let phrase=lang==='te-IN'?tel.ask(a,op,b):`${a} ${op==='×'?'times':op==='-'?'minus':'plus'} ${b}. What is the answer?`;speak(phrase,lang)}
+function start(){makeQuestion();$('start').textContent='↻ Next question'}
+function check(raw){if(answer===null)return;let val=Number(raw);if(raw===''||!Number.isFinite(val))return;$('feedback').textContent=val===answer?($('language').value==='te-IN'?tel.correct:'Great job! That is correct!'):`${$('language').value==='te-IN'?tel.wrong:'Not quite. Try again!'}${val!==answer&&total>0?'':''}`;
+if(val===answer){score++;total++;$('score').textContent=`Score: ${score}`;speak($('language').value==='te-IN'?tel.correct:'Great job! Correct answer.', $('language').value);answer=null;setTimeout(makeQuestion,1400)}else{speak($('language').value==='te-IN'?tel.wrong:'Try again.', $('language').value)}}
+$('start').addEventListener('click',start);$('repeat').addEventListener('click',()=>{let q=$('question').textContent;if(answer!==null&&q.includes('?')){let parts=q.split(' ');speakQuestion(Number(parts[0]),parts[1],Number(parts[2]))}});$('check').addEventListener('click',()=>check($('typed').value));$('typed').addEventListener('keydown',e=>{if(e.key==='Enter')check($('typed').value)});
+$('listen').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('feedback').textContent='Voice input is not supported in this browser. Please type your answer.';return}const r=new SR();r.lang=$('language').value;r.interimResults=false;r.maxAlternatives=1;r.onstart=()=>{$('feedback').textContent='Listening… speak now'};r.onerror=()=>{$('feedback').textContent='Could not hear you. Try again or type your answer.'};r.onresult=e=>{const heard=e.results[0][0].transcript;const digits=heard.match(/-?\d+/);if(digits){$('typed').value=digits[0];check(digits[0])}else{$('feedback').textContent=`I heard: “${heard}”. Please type the number.`}};r.start()});
+$('language').addEventListener('change',()=>{if(answer!==null){$('hint').textContent=$('language').value==='te-IN'?'సమాధానాన్ని మాట్లాడండి లేదా టైప్ చేయండి.':'Say the answer or type it below.'}});
+</script></body></html>
